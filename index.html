@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>エコ・フィッシュ・ガーディアン | Eco Fish Guardian</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              950: '#030712',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Font Awesome for Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(2deg); }
+    }
+    @keyframes bubbleUp {
+      0% { transform: translateY(100%) translateX(0); opacity: 0; }
+      50% { opacity: 0.7; }
+      100% { transform: translateY(-20%) translateX(15px); opacity: 0; }
+    }
+    .floating-fish {
+      animation: float 4s ease-in-out infinite;
+    }
+    /* スクロールバー非表示 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 泡アニメーション */
+    .bubble {
+      position: absolute;
+      bottom: -20px;
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col overflow-x-hidden selection:bg-cyan-500/30">
+
+  <!-- メインコンテナ -->
+  <div id="app" class="flex flex-col min-h-screen max-w-md mx-auto w-full bg-slate-950 border-x border-slate-900 shadow-2xl relative pb-20">
+    
+    <!-- ヘッダー -->
+    <header class="bg-slate-900/80 backdrop-blur-md sticky top-0 z-40 border-b border-slate-800/80 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+          <i class="fa-solid fa-compass text-sm"></i>
+        </div>
+        <div>
+          <h1 class="text-xs font-black tracking-wider text-slate-400 uppercase">ECO PET SIMULATOR</h1>
+          <p class="text-sm font-extrabold text-white">エコ・フィッシュ</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <!-- 音量切り替え -->
+        <button id="soundBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors">
+          <i id="soundIcon" class="fa-solid fa-volume-high text-xs text-slate-300"></i>
+        </button>
+        <!-- インフォ -->
+        <button id="infoBtn" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-circle-info text-xs text-slate-300"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 水槽ビュー (メインアクアリウム) -->
+    <section class="relative h-72 w-full overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-blue-950 border-b border-slate-800" id="aquariumArea">
+      <!-- 背景光 -->
+      <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-64 h-32 bg-cyan-500/10 blur-[60px] rounded-full pointer-events-none"></div>
+      
+      <!-- 泡の発生器 -->
+      <div id="bubbleContainer" class="absolute inset-0 pointer-events-none"></div>
+
+      <!-- 水槽内浮遊物 (サンゴなど) -->
+      <div class="absolute bottom-0 inset-x-0 h-16 bg-gradient-to-t from-slate-950 to-transparent pointer-events-none"></div>
+      <div class="absolute bottom-1 left-4 opacity-30 text-emerald-500 pointer-events-none text-2xl">
+        <i class="fa-solid fa-seedling"></i>
+      </div>
+      <div class="absolute bottom-1 right-6 opacity-30 text-teal-400 pointer-events-none text-3xl">
+        <i class="fa-solid fa-leaf"></i>
+      </div>
+
+      <!-- ステータスオーバーレイ -->
+      <div class="absolute top-3 left-3 right-3 flex flex-col gap-1.5 z-10 pointer-events-none">
+        <div class="flex justify-between items-center bg-slate-950/60 backdrop-blur-md px-3 py-1.5 rounded-2xl border border-slate-800/50">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold text-cyan-400">水質</span>
+            <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="waterBar" class="h-full bg-cyan-400 transition-all duration-500" style="width: 80%;"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold text-orange-400">満腹度</span>
+            <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="hungerBar" class="h-full bg-orange-400 transition-all duration-500" style="width: 60%;"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] font-bold text-rose-400">親愛度</span>
+            <div class="w-16 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div id="loveBar" class="h-full bg-rose-400 transition-all duration-500" style="width: 50%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 魚キャラクター -->
+      <div id="fishContainer" class="absolute inset-0 flex items-center justify-center cursor-pointer">
+        <!-- 魚本体がここに動的にレンダリングされる -->
+        <div id="fishWrapper" class="floating-fish relative flex flex-col items-center select-none transition-all duration-500">
+          <!-- 魚のSVG、または卵 -->
+          <div id="fishGraphic" class="w-28 h-28 flex items-center justify-center">
+            <!-- 動的に差し替え -->
+          </div>
+          <!-- 魚の名前と状態 -->
+          <div class="absolute -bottom-2 bg-slate-900/90 border border-slate-800 px-2.5 py-0.5 rounded-full shadow-lg pointer-events-none">
+            <span id="fishName" class="text-[10px] font-extrabold text-cyan-300 tracking-wider">タマゴ</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- エフェクトテキスト (タップしたときの+1など) -->
+      <div id="effectLayer" class="absolute inset-0 pointer-events-none"></div>
+    </section>
+
+    <!-- エココイン & 成長度メーター -->
+    <section class="p-4 bg-slate-900/40 border-b border-slate-900 flex flex-col gap-3">
+      <div class="flex justify-between items-center">
+        <!-- 保有エネルギー/コイン -->
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+            <i class="fa-solid fa-bolt text-sm"></i>
+          </div>
+          <div>
+            <p class="text-[9px] font-black text-slate-500 uppercase tracking-wider">ECO ENERGY</p>
+            <p class="text-base font-black text-white"><span id="ecoEnergyVal">120</span> <span class="text-xs text-cyan-400 font-bold">EP</span></p>
+          </div>
+        </div>
+
+        <!-- 成長段階情報 -->
+        <div class="text-right">
+          <p class="text-[9px] font-black text-slate-500 uppercase tracking-wider">GROWTH STAGE</p>
+          <p id="growthStageText" class="text-xs font-bold text-slate-200">第1段階: 卵</p>
+        </div>
+      </div>
+
+      <!-- 成長プログレスバー -->
+      <div class="space-y-1">
+        <div class="flex justify-between text-[10px] font-bold text-slate-400">
+          <span>次の進化まで</span>
+          <span id="growthPercent">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+          <div id="growthBar" class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-500" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- タブコンテンツエリア -->
+    <main class="flex-1 p-4 pb-6 overflow-y-auto no-scrollbar">
+      
+      <!-- TAB 1: お世話 (育成) [DEFAULT] -->
+      <div id="tab-care" class="tab-content space-y-4">
+        <div class="bg-slate-900/30 border border-slate-900 rounded-2xl p-3 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-400">
+              <i class="fa-solid fa-heart"></i>
+            </div>
+            <div>
+              <p class="text-xs font-extrabold text-slate-200">愛情を注ごう</p>
+              <p class="text-[10px] text-slate-500">魚をタップしてなでると親愛度がアップ！</p>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="text-xs font-extrabold tracking-wider text-slate-400 uppercase px-1">デイリーケア</h3>
+        <div class="grid grid-cols-3 gap-3">
+          <!-- エサをあげる -->
+          <button id="careFeedBtn" class="flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-cyan-500/30 p-3.5 rounded-2xl transition duration-300">
+            <div class="w-10 h-10 rounded-full bg-orange-500/10 flex items-center justify-center text-orange-400">
+              <i class="fa-solid fa-shrimp text-base"></i>
+            </div>
+            <div class="text-center">
+              <p class="text-xs font-bold text-slate-200">ごはん</p>
+              <p class="text-[9px] text-slate-500 mt-0.5">EP -5</p>
+            </div>
+          </button>
+
+          <!-- 掃除する -->
+          <button id="careCleanBtn" class="flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-cyan-500/30 p-3.5 rounded-2xl transition duration-300">
+            <div class="w-10 h-10 rounded-full bg-cyan-500/10 flex items-center justify-center text-cyan-400">
+              <i class="fa-solid fa-wand-magic-sparkles text-base"></i>
+            </div>
+            <div class="text-center">
+              <p class="text-xs font-bold text-slate-200">水そうじ</p>
+              <p class="text-[9px] text-slate-500 mt-0.5">EP -8</p>
+            </div>
+          </button>
+
+          <!-- 遊ぶ -->
+          <button id="carePlayBtn" class="flex flex-col items-center justify-center gap-2 bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 hover:border-cyan-500/30 p-3.5 rounded-2xl transition duration-300">
+            <div class="w-10 h-10 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-400">
+              <i class="fa-solid fa-baseball text-base"></i>
+            </div>
+            <div class="text-center">
+              <p class="text-xs font-bold text-slate-200">遊ぶ</p>
+              <p class="text-[9px] text-slate-500 mt-0.5">EP -10</p>
+            </div>
+          </button>
+        </div>
+
+        <!-- 水槽の状態のアドバイス -->
+        <div id="careAdviceBox" class="bg-cyan-950/20 border border-cyan-900/30 rounded-2xl p-3 flex gap-3">
+          <div class="text-cyan-400 mt-0.5"><i class="fa-solid fa-lightbulb"></i></div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            現在、お水は綺麗です！エコエネルギーを集めるためには「アクション」タブから地球にやさしい活動レポートを記録してください。
+          </p>
+        </div>
+      </div>
+
+      <!-- TAB 2: エコアクション (レポート) -->
+      <div id="tab-action" class="tab-content space-y-4 hidden">
+        <div class="bg-slate-900/60 border border-slate-900 rounded-2xl p-4 space-y-2">
+          <h4 class="text-xs font-black text-cyan-400 uppercase tracking-widest">ECO ACTION REPORT</h4>
+          <h3 class="text-sm font-extrabold text-white">あなたのエコ行動をレポートしよう</h3>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            日常で行ったエコな行動を報告すると、魚の成長に必要な大量の<strong>エコエネルギー(EP)</strong>とステータスボーナスが得られます！
+          </p>
+        </div>
+
+        <h3 class="text-xs font-extrabold tracking-wider text-slate-400 uppercase px-1">アクションを選んで報告</h3>
+        <div class="space-y-2.5" id="actionList">
+          <!-- アクションアイテム群 (JSから動的に生成されますが、初期表示用) -->
+        </div>
+      </div>
+
+      <!-- TAB 3: ショップ (背景、エッセンス) -->
+      <div id="tab-shop" class="tab-content space-y-4 hidden">
+        <div class="bg-slate-900/60 border border-slate-900 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">エコ・ショップ</h3>
+            <p class="text-[11px] text-slate-400 mt-1">EPを消費して特別なアイテムを購入できます</p>
+          </div>
+          <i class="fa-solid fa-store text-2xl text-amber-400"></i>
+        </div>
+
+        <h3 class="text-xs font-extrabold tracking-wider text-slate-400 uppercase px-1">アイテム一覧</h3>
+        <div class="grid grid-cols-2 gap-3" id="shopList">
+          <!-- ショップアイテムはJSから動的生成 -->
+        </div>
+      </div>
+
+      <!-- TAB 4: 図鑑 (進化系統) -->
+      <div id="tab-encyclopedia" class="tab-content space-y-4 hidden">
+        <div class="bg-slate-900/60 border border-slate-900 rounded-2xl p-4">
+          <h3 class="text-sm font-extrabold text-white">発見図鑑</h3>
+          <p class="text-[11px] text-slate-400 mt-1">あなたの環境への心がけによって進化する神秘的な魚たち。</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3" id="encyclopediaList">
+          <!-- 図鑑リストを動的に描画 -->
+        </div>
+      </div>
+
+    </main>
+
+    <!-- 下部ナビゲーションバー -->
+    <nav class="absolute bottom-0 inset-x-0 bg-slate-900/90 backdrop-blur-md border-t border-slate-800 flex justify-around py-2 z-30">
+      <button data-tab="care" class="nav-btn flex flex-col items-center gap-1 text-cyan-400">
+        <i class="fa-solid fa-circle-nodes text-base"></i>
+        <span class="text-[9px] font-bold">お世話</span>
+      </button>
+      <button data-tab="action" class="nav-btn flex flex-col items-center gap-1 text-slate-500 hover:text-slate-200">
+        <i class="fa-solid fa-file-signature text-base"></i>
+        <span class="text-[9px] font-bold">アクション</span>
+      </button>
+      <button data-tab="shop" class="nav-btn flex flex-col items-center gap-1 text-slate-500 hover:text-slate-200">
+        <i class="fa-solid fa-basket-shopping text-base"></i>
+        <span class="text-[9px] font-bold">ショップ</span>
+      </button>
+      <button data-tab="encyclopedia" class="nav-btn flex flex-col items-center gap-1 text-slate-500 hover:text-slate-200">
+        <i class="fa-solid fa-book-open text-base"></i>
+        <span class="text-[9px] font-bold">図鑑</span>
+      </button>
+    </nav>
+
+    <!-- ダイアログ / モーダル群 -->
+
+    <!-- レポート投稿ダイアログ -->
+    <div id="reportModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl flex flex-col animate-in fade-in zoom-in-95 duration-200">
+        <div class="px-5 py-4 border-b border-slate-800/80 flex justify-between items-center bg-slate-950/40">
+          <h3 class="font-extrabold text-sm text-slate-100 flex items-center gap-2">
+            <span id="reportModalIcon" class="text-cyan-400"><i class="fa-solid fa-leaf"></i></span>
+            エコ・レポートの提出
+          </h3>
+          <button id="closeReportModal" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-sm"></i></button>
+        </div>
+        
+        <div class="p-5 space-y-4">
+          <div class="p-3 bg-slate-950/60 rounded-2xl border border-slate-800/50">
+            <p id="reportModalTitle" class="font-bold text-xs text-cyan-300">マイバッグの利用</p>
+            <p id="reportModalBonus" class="text-[10px] text-slate-400 mt-1">獲得：+30 EP / 親愛度アップ</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-extrabold text-slate-400 block uppercase tracking-wider">具体的なアクションメモ (任意)</label>
+            <textarea id="reportNotes" rows="3" class="w-full bg-slate-950 border border-slate-800 rounded-2xl p-3 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-600 leading-relaxed" placeholder="例: お買い物に行く時に、いつも使っているマイバッグを持参しました。ビニールゴミの削減に貢献できました！"></textarea>
+          </div>
+
+          <button id="submitReportBtn" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-bold py-2.5 rounded-full text-xs transition shadow-lg shadow-cyan-500/10">
+            レポートを記録して完了
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- インフォメーションダイアログ -->
+    <div id="infoModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm p-6 space-y-4 shadow-2xl relative">
+        <button id="closeInfoModal" class="absolute top-4 right-4 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <h4 class="font-extrabold text-base text-slate-100 flex items-center gap-2">
+          <i class="fa-solid fa-compass text-cyan-400"></i> エコ・フィッシュとは？
+        </h4>
+        <div class="text-xs text-slate-300 space-y-3 leading-relaxed">
+          <p>
+            日常のちょっとした<strong>「エコ活動」</strong>をレポートに記録することで、可愛いお魚を卵から育てていくシミュレーションゲームです。
+          </p>
+          <p>
+            あなたのエコ報告の種類（エネルギー、資源、水など）によって、お魚の進化先が「コーラル・ガーディアン」や「ソーラー・フェニックス」などの神秘的な姿へと変化します。
+          </p>
+          <p class="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800/80 text-[10px] text-slate-400">
+            <strong>遊び方:</strong><br>
+            1. お世話タブで「お腹」を満たしたり「掃除」をして健康を維持。<br>
+            2. 「アクション」タブから、日常生活でのエコアクションを報告。<br>
+            3. 進化ゲージがMAXになると、ついに進化！
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- カスタムメッセージモーダル (Alert代替) -->
+    <div id="customAlert" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden">
+      <div class="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-xs p-5 space-y-4 shadow-2xl text-center">
+        <div id="alertIconContainer" class="w-12 h-12 rounded-full bg-cyan-500/10 flex items-center justify-center text-cyan-400 mx-auto text-lg">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <h4 id="alertTitle" class="font-extrabold text-base text-slate-100">タイトル</h4>
+        <p id="alertMessage" class="text-xs text-slate-300 leading-relaxed"></p>
+        <button id="closeAlertBtn" class="w-full bg-slate-800 hover:bg-slate-700 text-white font-bold py-2 rounded-2xl text-xs transition">
+          閉じる
+        </button>
+      </div>
+    </div>
+
+    <!-- 進化イベントカットイン（全画面演出） -->
+    <div id="evolutionOverlay" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center p-6 hidden">
+      <div class="absolute inset-0 bg-gradient-to-b from-cyan-950/20 via-slate-950 to-indigo-950/30"></div>
+      
+      <!-- 光の輪（アニメーション用） -->
+      <div class="relative w-64 h-64 flex items-center justify-center z-10">
+        <div class="absolute inset-0 rounded-full bg-cyan-500/10 animate-ping duration-1000"></div>
+        <div class="absolute inset-4 rounded-full bg-blue-500/20 animate-pulse"></div>
+        <!-- 進化する魚のシルエット/画像 -->
+        <div id="evoGraphicTarget" class="w-40 h-40 flex items-center justify-center scale-110 transition-transform duration-1000">
+          <!-- 動的SVG -->
+        </div>
+      </div>
+
+      <div class="text-center space-y-4 z-10 max-w-xs mt-6">
+        <span class="bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-3 py-1 rounded-full text-[10px] font-black tracking-widest uppercase">EVOLUTION COMPLETED</span>
+        <h2 id="evoTargetName" class="text-2xl font-black text-white tracking-wide">コーラル・ガーディアン</h2>
+        <p id="evoTargetDesc" class="text-xs text-slate-300 leading-relaxed">
+          豊かなサンゴを心から愛する美しい姿。ビーチクリーンなどの保全活動によって開花したエコ進化の代表例。
+        </p>
+        <button id="confirmEvoBtn" class="w-full bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 text-white font-black py-3 rounded-full text-xs shadow-lg shadow-cyan-500/20 transition-all hover:scale-[1.02]">
+          新しい姿と仲良くなる！
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- BGM/効果音生成用 JavaScript -->
+  <script>
+    // Web Audio API によるシンセサイザー効果音
+    const soundEnabled = { val: true };
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(type) {
+      if (!soundEnabled.val) return;
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      const now = audioCtx.currentTime;
+
+      if (type === 'tap') {
+        // ピッ
+        osc.frequency.setValueAtTime(600, now);
+        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.08);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
+        osc.start(now);
+        osc.stop(now + 0.08);
+      } else if (type === 'feed') {
+        // ピコピコ
+        osc.frequency.setValueAtTime(400, now);
+        osc.frequency.setValueAtTime(600, now + 0.05);
+        osc.frequency.setValueAtTime(800, now + 0.1);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.18);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      } else if (type === 'clean') {
+        // シャラーン風のスイープ
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(300, now);
+        osc.frequency.exponentialRampToValueAtTime(1500, now + 0.3);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else if (type === 'evolution') {
+        // 壮大なアルペジオ
+        const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const sOsc = audioCtx.createOscillator();
+          const sGain = audioCtx.createGain();
+          sOsc.connect(sGain);
+          sGain.connect(audioCtx.destination);
+          
+          sOsc.type = 'sine';
+          sOsc.frequency.setValueAtTime(freq, now + (idx * 0.1));
+          sGain.gain.setValueAtTime(0.08, now + (idx * 0.1));
+          sGain.gain.linearRampToValueAtTime(0.01, now + (idx * 0.1) + 0.4);
+          
+          sOsc.start(now + (idx * 0.1));
+          sOsc.stop(now + (idx * 0.1) + 0.4);
+        });
+      } else if (type === 'coin') {
+        // チャリン
+        osc.frequency.setValueAtTime(987.77, now);
+        osc.frequency.setValueAtTime(1318.51, now + 0.08);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.linearRampToValueAtTime(0.01, now + 0.2);
+        osc.start(now);
+        osc.stop(now + 0.2);
+      }
+    }
+  </script>
+
+  <!-- ゲームのコアロジック JavaScript -->
+  <script>
+    // 成長ステージ
+    const GROWTH_STAGES = {
+      EGG: 0,
+      BABY: 1,
+      YOUTH: 2,
+      ADULT: 3
+    };
+
+    // 進化マスターデータ
+    const EVOLUTION_MASTER = {
+      plain: {
+        id: 'plain',
+        name: 'プレーン・テール',
+        description: 'オレンジ色のおなじみの魚。のんびりした性格で、マイペースに泳ぐのが大好きな癒やし系。',
+        color: 'from-orange-400 to-amber-500',
+        svgType: 'fish_orange',
+        accentText: '日常のやさしさを愛する姿'
+      },
+      coral_guardian: {
+        id: 'coral_guardian',
+        name: 'コーラル・ガーディアン',
+        description: '環境（エコアクション）を重んじる心から生まれた、サンゴを模した美しい魚。彼の周囲には自然とプランクトンが集まる。',
+        color: 'from-pink-400 to-rose-500',
+        svgType: 'fish_coral',
+        accentText: '保全と優しさを育む姿'
+      },
+      solar_phoenix: {
+        id: 'solar_phoenix',
+        name: 'ソーラー・フェニックス',
+        description: '太陽エネルギーと節電のアクションを体現した光り輝く熱帯魚。クリーンなエネルギーで水槽を常に暖かく照らす。',
+        color: 'from-amber-400 to-red-500',
+        svgType: 'fish_solar',
+        accentText: 'エネルギー効率を極めた光'
+      },
+      deep_seeker: {
+        id: 'deep_seeker',
+        name: 'ディープ・シーカー',
+        description: '水質への深い配慮と、丁寧な水掃除を繰り返すことで進化した深海魚。透き通るような美しい鰭が特徴。',
+        color: 'from-cyan-400 to-blue-600',
+        svgType: 'fish_deep',
+        accentText: '限りある水資源を守る賢者'
+      },
+      wind_dancer: {
+        id: 'wind_dancer',
+        name: 'ウィンド・ダンサー',
+        description: 'CO2削減や自転車移動、自然の風を取り入れる生活から進化したスマートな魚。驚くべき推進力で滑らかに泳ぎ回る。',
+        color: 'from-emerald-400 to-teal-500',
+        svgType: 'fish_wind',
+        accentText: 'クリーンエアを舞うダンサー'
+      }
+    };
+
+    // エコアクション一覧
+    const ECO_ACTIONS = [
+      {
+        id: 'bag',
+        title: 'マイバッグ・マイボトルの利用',
+        category: 'リサイクル',
+        ep: 15,
+        type: 'coral_guardian',
+        icon: 'fa-bag-shopping',
+        bg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+        desc: 'ビニール袋やプラスチックボトルの使い捨てを削減しました。'
+      },
+      {
+        id: 'lights',
+        title: '使っていない部屋の消灯・節電',
+        category: 'エネルギー',
+        ep: 25,
+        type: 'solar_phoenix',
+        icon: 'fa-lightbulb',
+        bg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+        desc: '不要な電気を消し、エコモードで家電を使用しました。'
+      },
+      {
+        id: 'water',
+        title: '歯磨き・シャワーの節水',
+        category: '水資源',
+        ep: 20,
+        type: 'deep_seeker',
+        icon: 'fa-droplet',
+        bg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
+        desc: '水を出しっぱなしにせず、こまめに蛇口を止めました。'
+      },
+      {
+        id: 'bike',
+        title: '徒歩や自転車での移動',
+        category: 'CO2削減',
+        ep: 30,
+        type: 'wind_dancer',
+        icon: 'fa-bicycle',
+        bg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+        desc: '短い距離の移動に車を使わず、排気ガス削減に協力しました。'
+      },
+      {
+        id: 'recycle',
+        title: 'ゴミの分別・エコ購入',
+        category: '資源循環',
+        ep: 18,
+        type: 'coral_guardian',
+        icon: 'fa-recycle',
+        bg: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
+        desc: 'プラスチックや紙を適切に分別し、リサイクル可能な製品を選びました。'
+      }
+    ];
+
+    // ショップアイテム
+    const SHOP_ITEMS = [
+      {
+        id: 'toy_ball',
+        name: 'エコおもちゃボール',
+        desc: '親愛度の上昇量が少しアップします。',
+        cost: 40,
+        purchased: false,
+        icon: 'fa-baseball',
+        color: 'text-rose-400'
+      },
+      {
+        id: 'premium_food',
+        name: 'ごちそうエサ缶',
+        desc: '満腹度を一気に100%にし、水質を汚しません。',
+        cost: 60,
+        purchased: false,
+        icon: 'fa-shrimp',
+        color: 'text-amber-400'
+      },
+      {
+        id: 'filter_active',
+        name: '超高効率ろ過システム',
+        desc: '水質の自然悪化を半減させます。',
+        cost: 100,
+        purchased: false,
+        icon: 'fa-filter',
+        color: 'text-cyan-400'
+      }
+    ];
+
+    // ゲーム内状態 (State)
+    const state = {
+      ecoEnergy: 80,
+      growth: 0, // 0 - 100
+      stage: GROWTH_STAGES.EGG, // Egg -> Baby -> Youth -> Adult
+      activeType: 'plain', // 成魚になったときの進化先
+
+      // ステータス
+      waterQuality: 80, // 0 - 100
+      hunger: 60,       // 0 - 100
+      love: 50,         // 0 - 100
+
+      // どのアクションを多く行ったかの傾向カウンター
+      actionCounts: {
+        coral_guardian: 0,
+        solar_phoenix: 0,
+        deep_seeker: 0,
+        wind_dancer: 0
+      },
+
+      // 図鑑開放状況
+      unlockedEncyclopedia: ['plain'],
+
+      // ショップ購入状況
+      purchasedItems: [],
+
+      // 選択中のエコアクション
+      selectedActionId: null
+    };
+
+    // --- UIの更新ヘルパー ---
+    function updateUI() {
+      // 1. 各種数値 / バー
+      document.getElementById('ecoEnergyVal').innerText = state.ecoEnergy;
+      document.getElementById('waterBar').style.width = `${state.waterQuality}%`;
+      document.getElementById('hungerBar').style.width = `${state.hunger}%`;
+      document.getElementById('loveBar').style.width = `${state.love}%`;
+
+      // 2. 成長プログレス
+      document.getElementById('growthPercent').innerText = `${state.growth}%`;
+      document.getElementById('growthBar').style.width = `${state.growth}%`;
+
+      // 3. 成長段階テキスト
+      let stageText = '卵';
+      if (state.stage === GROWTH_STAGES.BABY) stageText = '稚魚';
+      else if (state.stage === GROWTH_STAGES.YOUTH) stageText = '若魚';
+      else if (state.stage === GROWTH_STAGES.ADULT) {
+        const evoData = EVOLUTION_MASTER[state.activeType];
+        stageText = `成魚 (${evoData ? evoData.name : 'プレーン'})`;
+      }
+      document.getElementById('growthStageText').innerText = `第${state.stage + 1}段階: ${stageText}`;
+
+      // 4. 水槽の背景状態による調整
+      const aquariumArea = document.getElementById('aquariumArea');
+      if (state.waterQuality < 40) {
+        // 水が濁っている
+        aquariumArea.className = "relative h-72 w-full overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-amber-950/40 border-b border-slate-800 transition-colors duration-1000";
+        document.getElementById('careAdviceBox').innerHTML = `
+          <div class="text-amber-500 mt-0.5"><i class="fa-solid fa-circle-exclamation"></i></div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            水そうが濁り始めています！お魚が元気をなくす前に、<strong>「水そうじ」</strong>をしてあげましょう。
+          </p>
+        `;
+      } else {
+        aquariumArea.className = "relative h-72 w-full overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-blue-950 border-b border-slate-800 transition-colors duration-1000";
+        document.getElementById('careAdviceBox').innerHTML = `
+          <div class="text-cyan-400 mt-0.5"><i class="fa-solid fa-lightbulb"></i></div>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            現在、お水は非常にクリアです！エコエネルギーを集めて、さらに大きなお魚へ育てましょう。
+          </p>
+        `;
+      }
+
+      // 5. 魚のグラフィック描画
+      drawFish();
+    }
+
+    // --- 魚のSVG・グラフィック生成 ---
+    function drawFish() {
+      const container = document.getElementById('fishGraphic');
+      const nameTag = document.getElementById('fishName');
+      container.innerHTML = '';
+
+      if (state.stage === GROWTH_STAGES.EGG) {
+        // 1. タマゴ
+        nameTag.innerText = "エコのたまご";
+        container.innerHTML = `
+          <svg viewBox="0 0 100 100" class="w-20 h-20 drop-shadow-[0_8px_16px_rgba(34,211,238,0.3)] animate-pulse">
+            <defs>
+              <linearGradient id="eggGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="50%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#0369a1" />
+              </linearGradient>
+            </defs>
+            <!-- 卵の殻 -->
+            <ellipse cx="50" cy="50" rx="30" ry="40" fill="url(#eggGrad)" stroke="#0ea5e9" stroke-width="2"/>
+            <!-- 模様 -->
+            <path d="M 35 40 Q 50 25 65 40" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="2,3"/>
+            <path d="M 30 55 Q 50 70 70 55" fill="none" stroke="#22d3ee" stroke-width="2" stroke-dasharray="2,3"/>
+            <!-- 輝き -->
+            <ellipse cx="40" cy="35" rx="5" ry="8" fill="white" opacity="0.3"/>
+          </svg>
+        `;
+      } 
+      else if (state.stage === GROWTH_STAGES.BABY) {
+        // 2. 稚魚 (小さな透明感のある魚)
+        nameTag.innerText = "ちいさな稚魚";
+        container.innerHTML = `
+          <svg viewBox="0 0 100 100" class="w-16 h-16 drop-shadow-[0_4px_8px_rgba(255,255,255,0.2)]">
+            <ellipse cx="50" cy="50" rx="20" ry="12" fill="#38bdf8" fill-opacity="0.8"/>
+            <!-- 目 -->
+            <circle cx="60" cy="46" r="3" fill="#0f172a"/>
+            <circle cx="61" cy="45" r="1" fill="#fff"/>
+            <!-- 尾ひれ -->
+            <path d="M 30 50 L 15 40 L 15 60 Z" fill="#0284c7" fill-opacity="0.9"/>
+            <!-- 胸ひれ -->
+            <path d="M 48 56 Q 44 65 48 68 Q 52 65 50 56" fill="#22d3ee"/>
+          </svg>
+        `;
+      } 
+      else if (state.stage === GROWTH_STAGES.YOUTH) {
+        // 3. 若魚 (少ししっかりした魚、オレンジベース)
+        nameTag.innerText = "すくすく若魚";
+        container.innerHTML = `
+          <svg viewBox="0 0 100 100" class="w-24 h-24 drop-shadow-[0_6px_12px_rgba(249,115,22,0.3)]">
+            <!-- 胴体 -->
+            <path d="M 25 50 C 35 30, 65 30, 75 50 C 65 70, 35 70, 25 50 Z" fill="#fb923c"/>
+            <!-- 背びれ -->
+            <path d="M 40 36 Q 55 20 65 35" fill="none" stroke="#ea580c" stroke-width="4" stroke-linecap="round"/>
+            <!-- 尾ひれ -->
+            <path d="M 25 50 L 5 35 Q 12 50 5 65 Z" fill="#f97316"/>
+            <!-- 目 -->
+            <circle cx="65" cy="45" r="4.5" fill="#0f172a"/>
+            <circle cx="66" cy="43" r="1.5" fill="#fff"/>
+            <!-- お腹のグラデーション風丸模様 -->
+            <circle cx="45" cy="53" r="5" fill="#ffedd5" opacity="0.6"/>
+          </svg>
+        `;
+      } 
+      else if (state.stage === GROWTH_STAGES.ADULT) {
+        // 4. 成魚 (進化先に応じてグラフィックチェンジ)
+        const active = EVOLUTION_MASTER[state.activeType] || EVOLUTION_MASTER['plain'];
+        nameTag.innerText = active.name;
+
+        if (state.activeType === 'coral_guardian') {
+          // コーラル・ガーディアン (サンゴ・ピンク)
+          container.innerHTML = `
+            <svg viewBox="0 0 120 120" class="w-28 h-28 drop-shadow-[0_10px_20px_rgba(244,63,94,0.4)]">
+              <!-- サンゴ型の背びれ -->
+              <path d="M 45 40 Q 50 15 57 25 Q 65 10 72 30 Q 80 20 83 45" fill="none" stroke="#f43f5e" stroke-width="6" stroke-linecap="round"/>
+              <!-- 胴体 -->
+              <path d="M 30 60 C 42 35, 80 35, 95 60 C 80 85, 42 85, 30 60 Z" fill="#fda4af"/>
+              <path d="M 40 60 C 50 43, 80 43, 90 60 C 80 77, 50 77, 40 60 Z" fill="#f43f5e"/>
+              <!-- 目 -->
+              <circle cx="80" cy="55" r="5.5" fill="#0f172a"/>
+              <circle cx="82" cy="53" r="2" fill="#fff"/>
+              <!-- 特徴的な尾ひれ -->
+              <path d="M 30 60 C 15 40, 5 50, 10 60 C 5 70, 15 80, 30 60" fill="#e11d48"/>
+              <!-- サンゴの王冠デコ -->
+              <circle cx="60" cy="45" r="3" fill="#ffe4e6"/>
+            </svg>
+          `;
+        } 
+        else if (state.activeType === 'solar_phoenix') {
+          // ソーラー・フェニックス (太陽・赤金)
+          container.innerHTML = `
+            <svg viewBox="0 0 120 120" class="w-28 h-28 drop-shadow-[0_10px_20px_rgba(234,88,12,0.4)]">
+              <!-- 燃える背びれ -->
+              <path d="M 40 40 Q 65 15 80 38" fill="none" stroke="#ea580c" stroke-width="6" stroke-linecap="round"/>
+              <!-- 胴体 -->
+              <path d="M 25 60 C 40 30, 85 30, 95 60 C 85 90, 40 90, 25 60 Z" fill="#facc15"/>
+              <path d="M 35 60 C 48 40, 80 40, 90 60 C 80 80, 48 80, 35 60 Z" fill="#f97316"/>
+              <!-- 目 -->
+              <circle cx="80" cy="54" r="5" fill="#0f172a"/>
+              <polygon points="78,51 83,55 78,57" fill="#facc15"/>
+              <!-- 鳳凰の尾ひれ -->
+              <path d="M 25 60 Q -5 40 5 60 Q -5 80 25 60" fill="#dc2626"/>
+              <!-- 太陽スパーク -->
+              <circle cx="55" cy="50" r="4" fill="#fff" opacity="0.8"/>
+            </svg>
+          `;
+        } 
+        else if (state.activeType === 'deep_seeker') {
+          // ディープ・シーカー (深海・青紫)
+          container.innerHTML = `
+            <svg viewBox="0 0 120 120" class="w-28 h-28 drop-shadow-[0_10px_20px_rgba(6,182,212,0.4)]">
+              <!-- 発光チョウチン -->
+              <path d="M 82 50 Q 90 30 85 20" fill="none" stroke="#22d3ee" stroke-width="2"/>
+              <circle cx="85" cy="18" r="4" fill="#e0f7fa" class="animate-pulse"/>
+              <!-- 胴体 -->
+              <path d="M 25 60 C 40 32, 82 32, 95 60 C 82 88, 40 88, 25 60 Z" fill="#0e7490"/>
+              <!-- 目 -->
+              <circle cx="78" cy="55" r="6" fill="#1e1b4b"/>
+              <circle cx="79" cy="53" r="2.5" fill="#fff"/>
+              <!-- 美しい長い尾ひれ -->
+              <path d="M 25 60 C 10 30, -10 40, 5 60 C -10 80, 10 90, 25 60" fill="#0891b2"/>
+            </svg>
+          `;
+        } 
+        else if (state.activeType === 'wind_dancer') {
+          // ウィンド・ダンサー (スマート・緑)
+          container.innerHTML = `
+            <svg viewBox="0 0 120 120" class="w-28 h-28 drop-shadow-[0_10px_20px_rgba(16,185,129,0.4)]">
+              <!-- ストリームライン背びれ -->
+              <path d="M 35 45 Q 60 25 85 45" fill="none" stroke="#10b981" stroke-width="4"/>
+              <!-- スタイリッシュ胴体 -->
+              <path d="M 20 60 C 35 38, 85 38, 100 60 C 85 82, 35 82, 20 60 Z" fill="#a7f3d0"/>
+              <path d="M 35 60 C 45 45, 80 45, 90 60 C 80 75, 45 75, 35 60 Z" fill="#059669"/>
+              <!-- 目 -->
+              <circle cx="82" cy="56" r="5" fill="#0f172a"/>
+              <circle cx="84" cy="54" r="1.5" fill="#fff"/>
+              <!-- 風をきる尾ひれ -->
+              <path d="M 20 60 L 0 45 L 8 60 L 0 75 Z" fill="#047857"/>
+            </svg>
+          `;
+        } 
+        else {
+          // プレーン・テール (標準・オレンジ)
+          container.innerHTML = `
+            <svg viewBox="0 0 120 120" class="w-28 h-28 drop-shadow-[0_10px_20px_rgba(249,115,22,0.4)]">
+              <!-- 胴体 -->
+              <path d="M 25 60 C 40 32, 85 32, 98 60 C 85 88, 40 88, 25 60 Z" fill="#fb923c"/>
+              <path d="M 35 60 C 48 40, 80 40, 90 60 C 80 80, 48 80, 35 60 Z" fill="#ea580c"/>
+              <!-- 目 -->
+              <circle cx="80" cy="54" r="6" fill="#0f172a"/>
+              <circle cx="82" cy="52" r="2" fill="#fff"/>
+              <!-- 尾ひれ -->
+              <path d="M 25 60 L 0 40 Q 10 60 0 80 Z" fill="#ffedd5"/>
+            </svg>
+          `;
+        }
+      }
+    }
+
+    // --- エフェクトテキストアニメーション (浮き出る数値) ---
+    function showFloatingText(text, colorClass) {
+      const parent = document.getElementById('effectLayer');
+      const textElem = document.createElement('div');
+      textElem.className = `absolute text-xs font-black tracking-wider transition-all duration-1000 ${colorClass}`;
+      textElem.style.left = `${40 + Math.random() * 20}%`;
+      textElem.style.top = '60%';
+      textElem.style.transform = 'translateY(0)';
+      textElem.innerText = text;
+
+      parent.appendChild(textElem);
+
+      // 1フレーム待ってからアニメーション開始
+      requestAnimationFrame(() => {
+        textElem.style.transform = 'translateY(-60px)';
+        textElem.style.opacity = '0';
+      });
+
+      setTimeout(() => {
+        textElem.remove();
+      }, 1000);
+    }
+
+    // --- 泡のエフェクト ---
+    function createBubble() {
+      const container = document.getElementById('bubbleContainer');
+      const bubble = document.createElement('div');
+      bubble.className = 'bubble';
+      
+      const size = Math.random() * 12 + 4;
+      bubble.style.width = `${size}px`;
+      bubble.style.height = `${size}px`;
+      bubble.style.left = `${Math.random() * 100}%`;
+      
+      // アニメーション設定
+      const duration = Math.random() * 3 + 3;
+      bubble.style.animation = `bubbleUp ${duration}s linear forwards`;
+      
+      container.appendChild(bubble);
+      
+      setTimeout(() => {
+        bubble.remove();
+      }, duration * 1000);
+    }
+
+    // 泡生成ループ
+    setInterval(createBubble, 1200);
+
+    // --- ダイアログの開閉 ---
+    function showAlert(title, message, isSuccess = true) {
+      document.getElementById('alertTitle').innerText = title;
+      document.getElementById('alertMessage').innerText = message;
+      const iconContainer = document.getElementById('alertIconContainer');
+      if (isSuccess) {
+        iconContainer.className = "w-12 h-12 rounded-full bg-cyan-500/10 flex items-center justify-center text-cyan-400 mx-auto text-lg";
+        iconContainer.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      } else {
+        iconContainer.className = "w-12 h-12 rounded-full bg-rose-500/10 flex items-center justify-center text-rose-400 mx-auto text-lg";
+        iconContainer.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i>';
+      }
+      document.getElementById('customAlert').classList.remove('hidden');
+    }
+
+    // --- 成長・進化の判定ロジック ---
+    function addGrowth(amount) {
+      if (state.stage === GROWTH_STAGES.ADULT) {
+        // すでに成魚の場合はこれ以上進化しない
+        return;
+      }
+
+      state.growth += amount;
+      if (state.growth >= 100) {
+        state.growth = 0;
+        triggerEvolution();
+      }
+      updateUI();
+    }
+
+    function triggerEvolution() {
+      playSound('evolution');
+
+      if (state.stage === GROWTH_STAGES.EGG) {
+        state.stage = GROWTH_STAGES.BABY;
+        showAlert("進化完了！", "卵が孵化し、元気な「稚魚」が誕生しました！さらなるエコアクションで大きく育てましょう。", true);
+      } 
+      else if (state.stage === GROWTH_STAGES.BABY) {
+        state.stage = GROWTH_STAGES.YOUTH;
+        showAlert("進化完了！", "稚魚から少し大きな「若魚」へと成長しました！体に模様がつき、元気に動き回るようになりました。", true);
+      } 
+      else if (state.stage === GROWTH_STAGES.YOUTH) {
+        state.stage = GROWTH_STAGES.ADULT;
+        
+        // 蓄積されたエコアクション傾向から最も多い進化先を選ぶ
+        let maxCount = 0;
+        let chosenType = 'plain';
+
+        for (const [key, val] of Object.entries(state.actionCounts)) {
+          if (val > maxCount) {
+            maxCount = val;
+            chosenType = key;
+          }
+        }
+
+        state.activeType = chosenType;
+        
+        // 図鑑をアンロック
+        if (!state.unlockedEncyclopedia.includes(chosenType)) {
+          state.unlockedEncyclopedia.push(chosenType);
+        }
+
+        // 全画面進化イベント演出
+        const evoData = EVOLUTION_MASTER[state.activeType];
+        document.getElementById('evoTargetName').innerText = evoData.name;
+        document.getElementById('evoTargetDesc').innerText = evoData.description;
+        
+        // 進化グラフィックをセット
+        const targetGfx = document.getElementById('evoGraphicTarget');
+        targetGfx.innerHTML = '';
+        
+        // 魚の大きさを真似たSVGを描画
+        state.stage = GROWTH_STAGES.ADULT; // 念のため
+        drawEvolutionPreview(targetGfx, chosenType);
+
+        document.getElementById('evolutionOverlay').classList.remove('hidden');
+      }
+      updateUI();
+    }
+
+    function drawEvolutionPreview(targetContainer, type) {
+      if (type === 'coral_guardian') {
+        targetContainer.innerHTML = `
+          <svg viewBox="0 0 120 120" class="w-40 h-40 drop-shadow-[0_15px_30px_rgba(244,63,94,0.5)]">
+            <path d="M 45 40 Q 50 15 57 25 Q 65 10 72 30 Q 80 20 83 45" fill="none" stroke="#f43f5e" stroke-width="7" stroke-linecap="round"/>
+            <path d="M 30 60 C 42 35, 80 35, 95 60 C 80 85, 42 85, 30 60 Z" fill="#fda4af"/>
+            <path d="M 40 60 C 50 43, 80 43, 90 60 C 80 77, 50 77, 40 60 Z" fill="#f43f5e"/>
+            <circle cx="80" cy="55" r="5.5" fill="#0f172a"/>
+            <circle cx="82" cy="53" r="2" fill="#fff"/>
+            <path d="M 30 60 C 15 40, 5 50, 10 60 C 5 70, 15 80, 30 60" fill="#e11d48"/>
+          </svg>
+        `;
+      } else if (type === 'solar_phoenix') {
+        targetContainer.innerHTML = `
+          <svg viewBox="0 0 120 120" class="w-40 h-40 drop-shadow-[0_15px_30px_rgba(234,88,12,0.5)]">
+            <path d="M 40 40 Q 65 15 80 38" fill="none" stroke="#ea580c" stroke-width="7" stroke-linecap="round"/>
+            <path d="M 25 60 C 40 30, 85 30, 95 60 C 85 90, 40 90, 25 60 Z" fill="#facc15"/>
+            <path d="M 35 60 C 48 40, 80 40, 90 60 C 80 80, 48 80, 35 60 Z" fill="#f97316"/>
+            <circle cx="80" cy="54" r="5" fill="#0f172a"/>
+            <path d="M 25 60 Q -5 40 5 60 Q -5 80 25 60" fill="#dc2626"/>
+          </svg>
+        `;
+      } else if (type === 'deep_seeker') {
+        targetContainer.innerHTML = `
+          <svg viewBox="0 0 120 120" class="w-40 h-40 drop-shadow-[0_15px_30px_rgba(6,182,212,0.5)]">
+            <path d="M 82 50 Q 90 30 85 20" fill="none" stroke="#22d3ee" stroke-width="2"/>
+            <circle cx="85" cy="18" r="5" fill="#e0f7fa" class="animate-pulse"/>
+            <path d="M 25 60 C 40 32, 82 32, 95 60 C 82 88, 40 88, 25 60 Z" fill="#0e7490"/>
+            <circle cx="78" cy="55" r="6" fill="#1e1b4b"/>
+            <circle cx="79" cy="53" r="2.5" fill="#fff"/>
+            <path d="M 25 60 C 10 30, -10 40, 5 60 C -10 80, 10 90, 25 60" fill="#0891b2"/>
+          </svg>
+        `;
+      } else if (type === 'wind_dancer') {
+        targetContainer.innerHTML = `
+          <svg viewBox="0 0 120 120" class="w-40 h-40 drop-shadow-[0_15px_30px_rgba(16,185,129,0.5)]">
+            <path d="M 35 45 Q 60 25 85 45" fill="none" stroke="#10b981" stroke-width="5"/>
+            <path d="M 20 60 C 35 38, 85 38, 100 60 C 85 82, 35 82, 20 60 Z" fill="#a7f3d0"/>
+            <path d="M 35 60 C 45 45, 80 45, 90 60 C 80 75, 45 75, 35 60 Z" fill="#059669"/>
+            <circle cx="82" cy="56" r="5" fill="#0f172a"/>
+            <circle cx="84" cy="54" r="1.5" fill="#fff"/>
+            <path d="M 20 60 L 0 45 L 8 60 L 0 75 Z" fill="#047857"/>
+          </svg>
+        `;
+      } else {
+        targetContainer.innerHTML = `
+          <svg viewBox="0 0 120 120" class="w-40 h-40 drop-shadow-[0_15px_30px_rgba(249,115,22,0.5)]">
+            <path d="M 25 60 C 40 32, 85 32, 98 60 C 85 88, 40 88, 25 60 Z" fill="#fb923c"/>
+            <path d="M 35 60 C 48 40, 80 40, 90 60 C 80 80, 48 80, 35 60 Z" fill="#ea580c"/>
+            <circle cx="80" cy="54" r="6" fill="#0f172a"/>
+            <circle cx="82" cy="52" r="2" fill="#fff"/>
+            <path d="M 25 60 L 0 40 Q 10 60 0 80 Z" fill="#ffedd5"/>
+          </svg>
+        `;
+      }
+    }
+
+    // --- エコアクションタブの動的描画 ---
+    function renderActions() {
+      const container = document.getElementById('actionList');
+      container.innerHTML = '';
+
+      ECO_ACTIONS.forEach(action => {
+        const item = document.createElement('div');
+        item.className = "bg-slate-900/40 border border-slate-800 hover:border-slate-700 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition cursor-pointer";
+        item.onclick = () => openReportModal(action.id);
+
+        item.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl flex items-center justify-center border ${action.bg}">
+              <i class="fa-solid ${action.icon} text-base"></i>
+            </div>
+            <div>
+              <span class="text-[9px] font-black uppercase tracking-wider text-slate-500">${action.category}</span>
+              <h4 class="text-xs font-bold text-slate-200 mt-0.5">${action.title}</h4>
+              <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">${action.desc}</p>
+            </div>
+          </div>
+          <div class="text-right flex-shrink-0">
+            <span class="text-[10px] font-black bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-2 py-0.5 rounded-md">
+              +${action.ep} EP
+            </span>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    // レポートモーダルの展開
+    function openReportModal(actionId) {
+      playSound('tap');
+      const action = ECO_ACTIONS.find(a => a.id === actionId);
+      if (!action) return;
+
+      state.selectedActionId = actionId;
+      document.getElementById('reportModalTitle').innerText = action.title;
+      document.getElementById('reportModalBonus').innerText = `獲得：+${action.ep} EP / 成長ゲージを促進`;
+      document.getElementById('reportNotes').value = '';
+      document.getElementById('reportModal').classList.remove('hidden');
+    }
+
+    // レポート送信
+    document.getElementById('submitReportBtn').addEventListener('click', () => {
+      const action = ECO_ACTIONS.find(a => a.id === state.selectedActionId);
+      if (!action) return;
+
+      playSound('coin');
+
+      // 報酬追加
+      state.ecoEnergy += action.ep;
+      state.love = Math.min(100, state.love + 15);
+      
+      // アクションタイプへの傾向を加算
+      if (action.type && state.actionCounts[action.type] !== undefined) {
+        state.actionCounts[action.type] += 1;
+      }
+
+      // 成長度アップ
+      let growthAmount = 25; // 卵〜若魚までは4回のアクションで進化
+      if (state.stage === GROWTH_STAGES.YOUTH) {
+        growthAmount = 20;  // 最終進化までは5回
+      }
+      
+      addGrowth(growthAmount);
+
+      // モーダルを閉じる
+      document.getElementById('reportModal').classList.add('hidden');
+
+      // 完了通知
+      showAlert("レポートの送信完了！", `${action.title}のエコ報告ありがとうございます！\n+${action.ep} EPと成長エネルギーが供給されました。`, true);
+      
+      // 親愛度演出
+      showFloatingText(`+${action.ep} EP`, 'text-cyan-400');
+      showFloatingText(`+15 LOVE`, 'text-pink-400');
+    });
+
+    // --- ショップの動的描画 ---
+    function renderShop() {
+      const container = document.getElementById('shopList');
+      container.innerHTML = '';
+
+      SHOP_ITEMS.forEach(item => {
+        const isPurchased = state.purchasedItems.includes(item.id);
+        const card = document.createElement('div');
+        card.className = `bg-gradient-to-b from-slate-900 to-slate-950 border ${isPurchased ? 'border-slate-800 opacity-60' : 'border-slate-800 hover:border-amber-500/30'} p-3.5 rounded-2xl flex flex-col justify-between gap-3.5`;
+        
+        card.innerHTML = `
+          <div class="space-y-1.5">
+            <div class="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center ${item.color} text-sm">
+              <i class="fa-solid ${item.icon}"></i>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold text-slate-200">${item.name}</h4>
+              <p class="text-[10px] text-slate-500 leading-relaxed mt-0.5">${item.desc}</p>
+            </div>
+          </div>
+          
+          <button onclick="buyItem('${item.id}')" ${isPurchased ? 'disabled' : ''} class="w-full ${isPurchased ? 'bg-slate-800 text-slate-500' : 'bg-amber-500 hover:bg-amber-600 text-slate-950'} font-black py-1.5 rounded-xl text-[10px] tracking-wide transition flex items-center justify-center gap-1">
+            ${isPurchased ? '所持中' : `<i class="fa-solid fa-coins text-[9px]"></i> ${item.cost} EP`}
+          </button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // アイテム購入
+    window.buyItem = function(itemId) {
+      const item = SHOP_ITEMS.find(i => i.id === itemId);
+      if (!item) return;
+
+      if (state.purchasedItems.includes(itemId)) {
+        showAlert("エラー", "このアイテムは既に購入しています。", false);
+        return;
+      }
+
+      if (state.ecoEnergy < item.cost) {
+        playSound('tap');
+        showAlert("エネルギー不足", "このアイテムを購入するためのエコエネルギー(EP)が足りません。", false);
+        return;
+      }
+
+      // EP消費
+      playSound('coin');
+      state.ecoEnergy -= item.cost;
+      state.purchasedItems.push(itemId);
+
+      // 特典の適用
+      if (itemId === 'toy_ball') {
+        state.love = Math.min(100, state.love + 30);
+      } else if (itemId === 'premium_food') {
+        state.hunger = 100;
+        state.waterQuality = Math.min(100, state.waterQuality + 10);
+      } else if (itemId === 'filter_active') {
+        state.waterQuality = 100;
+      }
+
+      updateUI();
+      renderShop();
+      showAlert("購入完了", `「${item.name}」を購入し、適用しました！`, true);
+    }
+
+    // --- 図鑑の動的描画 ---
+    function renderEncyclopedia() {
+      const container = document.getElementById('encyclopediaList');
+      container.innerHTML = '';
+
+      Object.values(EVOLUTION_MASTER).forEach(fish => {
+        const isUnlocked = state.unlockedEncyclopedia.includes(fish.id);
+        const card = document.createElement('div');
+        card.className = `bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 p-3.5 rounded-2xl flex flex-col items-center text-center gap-2 ${!isUnlocked ? 'opacity-40' : ''}`;
+
+        if (isUnlocked) {
+          card.innerHTML = `
+            <div class="w-16 h-16 flex items-center justify-center rounded-xl bg-slate-950 border border-slate-800">
+              <div class="scale-50 pointer-events-none">
+                <!-- ミニプレビュー -->
+                ${getMiniSvg(fish.id)}
+              </div>
+            </div>
+            <div>
+              <span class="text-[9px] font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-md">${fish.accentText}</span>
+              <h4 class="text-xs font-extrabold text-slate-100 mt-1.5">${fish.name}</h4>
+              <p class="text-[9px] text-slate-400 leading-relaxed mt-1">${fish.description}</p>
+            </div>
+          `;
+        } else {
+          card.innerHTML = `
+            <div class="w-16 h-16 flex items-center justify-center rounded-xl bg-slate-950/40 border border-slate-800/50">
+              <i class="fa-solid fa-lock text-slate-600 text-lg"></i>
+            </div>
+            <div>
+              <span class="text-[9px] font-bold text-slate-500 bg-slate-800/40 border border-slate-800/30 px-2 py-0.5 rounded-md">??? 進化未開放</span>
+              <h4 class="text-xs font-bold text-slate-500 mt-1.5">未知のお魚</h4>
+              <p class="text-[9px] text-slate-600 leading-relaxed mt-1">特定のジャンルのエコアクションを繰り返すことで進化をアンロックできます。</p>
+            </div>
+          `;
+        }
+        container.appendChild(card);
+      });
+    }
+
+    function getMiniSvg(type) {
+      if (type === 'coral_guardian') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-24 h-24">
+            <path d="M 45 40 Q 50 15 57 25 Q 65 10 72 30 Q 80 20 83 45" fill="none" stroke="#f43f5e" stroke-width="7" stroke-linecap="round"/>
+            <path d="M 30 60 C 42 35, 80 35, 95 60 C 80 85, 42 85, 30 60 Z" fill="#fda4af"/>
+            <circle cx="80" cy="55" r="5.5" fill="#0f172a"/>
+          </svg>
+        `;
+      } else if (type === 'solar_phoenix') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-24 h-24">
+            <path d="M 40 40 Q 65 15 80 38" fill="none" stroke="#ea580c" stroke-width="7" stroke-linecap="round"/>
+            <path d="M 25 60 C 40 30, 85 30, 95 60 C 85 90, 40 90, 25 60 Z" fill="#facc15"/>
+            <circle cx="80" cy="54" r="5" fill="#0f172a"/>
+          </svg>
+        `;
+      } else if (type === 'deep_seeker') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-24 h-24">
+            <circle cx="85" cy="18" r="5" fill="#e0f7fa"/>
+            <path d="M 25 60 C 40 32, 82 32, 95 60 C 82 88, 40 88, 25 60 Z" fill="#0e7490"/>
+            <circle cx="78" cy="55" r="6" fill="#1e1b4b"/>
+          </svg>
+        `;
+      } else if (type === 'wind_dancer') {
+        return `
+          <svg viewBox="0 0 120 120" class="w-24 h-24">
+            <path d="M 35 45 Q 60 25 85 45" fill="none" stroke="#10b981" stroke-width="5"/>
+            <path d="M 20 60 C 35 38, 85 38, 100 60 C 85 82, 35 82, 20 60 Z" fill="#a7f3d0"/>
+            <circle cx="82" cy="56" r="5" fill="#0f172a"/>
+          </svg>
+        `;
+      } else {
+        return `
+          <svg viewBox="0 0 120 120" class="w-24 h-24">
+            <path d="M 25 60 C 40 32, 85 32, 98 60 C 85 88, 40 88, 25 60 Z" fill="#fb923c"/>
+            <circle cx="80" cy="54" r="6" fill="#0f172a"/>
+          </svg>
+        `;
+      }
+    }
+
+    // --- お世話機能 ---
+    document.getElementById('careFeedBtn').addEventListener('click', () => {
+      if (state.ecoEnergy < 5) {
+        showAlert("エネルギー不足", "ご飯をあげるには5 EP必要です。", false);
+        return;
+      }
+      playSound('feed');
+      state.ecoEnergy -= 5;
+      state.hunger = Math.min(100, state.hunger + 25);
+      state.waterQuality = Math.max(0, state.waterQuality - 4); // ご飯は水を汚す
+      showFloatingText("+25 FOOD", "text-orange-400");
+      showFloatingText("-4 WATER", "text-slate-400");
+      updateUI();
+    });
+
+    document.getElementById('careCleanBtn').addEventListener('click', () => {
+      if (state.ecoEnergy < 8) {
+        showAlert("エネルギー不足", "お掃除には8 EP必要です。", false);
+        return;
+      }
+      playSound('clean');
+      state.ecoEnergy -= 8;
+      state.waterQuality = Math.min(100, state.waterQuality + 30);
+      showFloatingText("+30 WATER", "text-cyan-400");
+      updateUI();
+    });
+
+    document.getElementById('carePlayBtn').addEventListener('click', () => {
+      if (state.ecoEnergy < 10) {
+        showAlert("エネルギー不足", "遊ぶには10 EP必要です。", false);
+        return;
+      }
+      playSound('feed');
+      state.ecoEnergy -= 10;
+      state.love = Math.min(100, state.love + 20);
+      state.hunger = Math.max(0, state.hunger - 8); // 遊ぶとお腹が空く
+      showFloatingText("+20 LOVE", "text-rose-400");
+      showFloatingText("-8 FOOD", "text-orange-400");
+      updateUI();
+    });
+
+    // 魚をなでるインタラクション
+    document.getElementById('fishContainer').addEventListener('click', () => {
+      playSound('tap');
+      state.love = Math.min(100, state.love + 3);
+      showFloatingText("+3 LOVE", "text-rose-400");
+      
+      // ふわっと動かすエフェクトを追加
+      const wrapper = document.getElementById('fishWrapper');
+      wrapper.classList.remove('floating-fish');
+      wrapper.style.transform = 'scale(1.15) rotate(10deg)';
+      setTimeout(() => {
+        wrapper.style.transform = 'scale(1) rotate(0deg)';
+        setTimeout(() => {
+          wrapper.classList.add('floating-fish');
+        }, 150);
+      }, 150);
+
+      updateUI();
+    });
+
+    // --- 水質の時間経過悪化 ---
+    setInterval(() => {
+      // ろ過システムを購入している場合は水質悪化が半分
+      const hasFilter = state.purchasedItems.includes('filter_active');
+      const rate = hasFilter ? 1 : 2;
+
+      state.waterQuality = Math.max(0, state.waterQuality - rate);
+      state.hunger = Math.max(0, state.hunger - 1);
+      updateUI();
+    }, 12000); // 12秒ごと
+
+    // --- タブ切り替え制御 ---
+    const tabBtns = document.querySelectorAll('.nav-btn');
+    const tabContents = document.querySelectorAll('.tab-content');
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        playSound('tap');
+        const targetTab = btn.getAttribute('data-tab');
+
+        // ボタンのスタイル更新
+        tabBtns.forEach(b => {
+          b.classList.remove('text-cyan-400');
+          b.classList.add('text-slate-500');
+        });
+        btn.classList.add('text-cyan-400');
+        btn.classList.remove('text-slate-500');
+
+        // コンテンツエリアの表示更新
+        tabContents.forEach(content => {
+          content.classList.add('hidden');
+        });
+        document.getElementById(`tab-${targetTab}`).classList.remove('hidden');
+
+        // 該当タブに合わせた描画
+        if (targetTab === 'action') renderActions();
+        if (targetTab === 'shop') renderShop();
+        if (targetTab === 'encyclopedia') renderEncyclopedia();
+      });
+    });
+
+    // --- 音量・インフォ・閉じるボタン処理 ---
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      soundEnabled.val = !soundEnabled.val;
+      const icon = document.getElementById('soundIcon');
+      if (soundEnabled.val) {
+        icon.className = "fa-solid fa-volume-high text-xs text-slate-300";
+        playSound('tap');
+      } else {
+        icon.className = "fa-solid fa-volume-xmark text-xs text-slate-500";
+      }
+    });
+
+    document.getElementById('infoBtn').addEventListener('click', () => {
+      playSound('tap');
+      document.getElementById('infoModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeInfoModal').addEventListener('click', () => {
+      playSound('tap');
+      document.getElementById('infoModal').classList.add('hidden');
+    });
+
+    document.getElementById('closeReportModal').addEventListener('click', () => {
+      playSound('tap');
+      document.getElementById('reportModal').classList.add('hidden');
+    });
+
+    document.getElementById('closeAlertBtn').addEventListener('click', () => {
+      playSound('tap');
+      document.getElementById('customAlert').classList.add('hidden');
+    });
+
+    document.getElementById('confirmEvoBtn').addEventListener('click', () => {
+      playSound('coin');
+      document.getElementById('evolutionOverlay').classList.add('hidden');
+    });
+
+    // --- 初期起動セットアップ ---
+    window.onload = function() {
+      updateUI();
+    };
+  </script>
+</body>
+</html>
